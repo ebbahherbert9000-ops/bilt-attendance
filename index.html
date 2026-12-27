@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<!-- saved from url=(0149)http://localhost:63342/user/AppData/Roaming/JetBrains/PyCharmCE2024.3/scratches/mainat.html?_ijt=84va7lfitc071s1udb0gqpgiis&_ij_reload=RELOAD_ON_SAVE -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BILT Attendance - KsTU</title>
+<script src="./index_files/xlsx.full.min.js.download"></script>
+<style>
+body{font-family:Arial,sans-serif;background:#f2f5f9;margin:0;padding:16px;color:#17202a}
+.card{background:#fff;max-width:760px;margin:16px auto;padding:20px;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+h1,h2{text-align:center;color:#0b4f8a}
+label{font-weight:bold;display:block;margin-top:14px}
+input,select,button{width:100%;padding:13px;margin-top:6px;border:1px solid #bbb;border-radius:9px;font-size:16px;box-sizing:border-box}
+button{background:#0b6e2f;color:#fff;border:0;font-weight:bold;cursor:pointer}
+button.blue{background:#0b4f8a}button.red{background:#b42318}button.grey{background:#555}button.orange{background:#b54708}
+.hidden{display:none}#qr{display:flex;justify-content:center;margin:18px}
+.big{font-size:28px;text-align:center;font-weight:bold}
+.teacher-code{font-size:44px;text-align:center;font-weight:bold;letter-spacing:8px;color:#0b6e2f}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{border:1px solid #ccc;padding:8px;text-align:left}
+</style>
+<style>.xmas-tree{position:fixed;top:6px;z-index:9999;font-size:54px;line-height:1;pointer-events:none}.xmas-tree.left{left:8px}.xmas-tree.right{right:8px}.xmas-hat{position:absolute;top:-22px;left:12px;font-size:34px;transform:rotate(-18deg)}#xmas-snow{position:fixed;inset:0;z-index:9998;pointer-events:none}</style></head>
+<body>
+
+<div class="card hidden" id="studentBox">
+<h1>BILT Attendance</h1>
+<h2 id="sessionTitle">Loading class...</h2>
+<p id="sessionInfo" style="text-align:center"></p>
+<div id="studentForm" class="hidden">
+<label>Full Name</label><input id="stuName" placeholder="Enter your full name">
+<label>Index Number</label><input id="stuIndex" placeholder="Enter index number">
+<label>Teacher Code</label><input id="teacherCodeInput" placeholder="Enter code given in class" inputmode="numeric">
+<button onclick="submitAttendance()">Submit Attendance</button>
+</div>
+<p id="studentMsg" style="text-align:center;font-weight:bold"></p>
+</div>
+
+<div class="card hidden" id="loginBox">
+<h1>Course Rep / Admin Login</h1>
+<label>Email</label><input id="email" type="email" placeholder="bilt.level100@gmail.com">
+<label>Password</label><input id="password" type="password">
+<button class="blue" onclick="login()">Login</button>
+<p id="loginMsg"></p>
+</div>
+
+<div class="card" id="adminBox">
+<h1>BILT Admin Portal</h1>
+<p id="who" style="text-align:center;font-weight:bold">Herbert (Admin)</p>
+<button class="grey" onclick="logout()">Logout</button>
+
+<h2>Start Attendance</h2>
+<label>Level</label>
+<select id="level" onchange="loadCourses()">
+<option value="100">Level 100</option><option value="200">Level 200</option>
+<option value="300">Level 300</option><option value="400">Level 400</option>
+</select>
+<label>Semester</label>
+<select id="semester" onchange="loadCourses()">
+<option value="1">Semester 1</option><option value="2">Semester 2</option>
+</select>
+<label>Course</label><select id="course"><option value="BILT101|Practicing Laboratory Safety Project">BILT101 - Practicing Laboratory Safety Project</option><option value="BILT111|Biology I">BILT111 - Biology I</option><option value="BILT113|General Laboratory Safety">BILT113 - General Laboratory Safety</option><option value="BILT115|Inorganic Chemistry">BILT115 - Inorganic Chemistry</option><option value="BILT117|Basic Physics">BILT117 - Basic Physics</option><option value="CLT101|Computer Literacy I">CLT101 - Computer Literacy I</option><option value="COS101|Communication Skills I">COS101 - Communication Skills I</option><option value="MAT101|Mathematics I">MAT101 - Mathematics I</option></select>
+<label>Lecturer Name</label><input id="lecturer" placeholder="Lecturer name">
+<label>Lecturer Email</label><input id="lecturerEmail" type="email" placeholder="lecturer@email.com">
+<label>Attendance Time</label>
+<select id="duration">
+<option value="15">15 minutes</option><option value="20">20 minutes</option>
+<option value="25">25 minutes</option><option value="30">30 minutes</option>
+</select>
+<button onclick="startSession()">Start Attendance + Generate QR</button>
+
+<div id="qrBox" class="hidden">
+<div id="qr"></div>
+<p style="text-align:center;font-weight:bold">Teacher Code, announce in class only:</p>
+<p class="teacher-code" id="teacherCodeDisplay"></p>
+<p class="big" id="timer"></p>
+<p id="qrLink" style="word-break:break-all;text-align:center"></p>
+<button class="blue" onclick="addFive()">+5 Minutes</button>
+<button class="red" onclick="closeSession()">Close Attendance Now</button>
+<h2>Students Present: <span id="count">0</span></h2>
+<div id="liveList"></div>
+</div>
+
+<h2>Compile Report Per Course</h2>
+<label>Report Course</label><select id="reportCourse"><option value="BILT101|Practicing Laboratory Safety Project">BILT101 - Practicing Laboratory Safety Project</option><option value="BILT111|Biology I">BILT111 - Biology I</option><option value="BILT113|General Laboratory Safety">BILT113 - General Laboratory Safety</option><option value="BILT115|Inorganic Chemistry">BILT115 - Inorganic Chemistry</option><option value="BILT117|Basic Physics">BILT117 - Basic Physics</option><option value="CLT101|Computer Literacy I">CLT101 - Computer Literacy I</option><option value="COS101|Communication Skills I">COS101 - Communication Skills I</option><option value="MAT101|Mathematics I">MAT101 - Mathematics I</option></select>
+<label>From Date</label><input id="fromDate" type="date">
+<label>To Date</label><input id="toDate" type="date">
+<button class="blue" onclick="compileReport('excel')">Save as Excel Spreadsheet</button>
+<button class="orange" onclick="compileReport('email')">Send to Lecturer Email</button>
+<button class="grey" onclick="compileReport('print')">Print Report</button>
+<p>Rule: Miss 4 or more lectures = Bad for exams.</p>
+<div id="reportBox"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, doc, getDoc, setDoc, updateDoc, query, where, onSnapshot, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig={apiKey:"AIzaSyAP-4wukdDZ-cU7ZXMFvL_JhheH-kNWWAc",authDomain:"bilt-attendance.firebaseapp.com",projectId:"bilt-attendance",storageBucket:"bilt-attendance.firebasestorage.app",messagingSenderId:"419564344897",appId:"1:419564344897:web:954d6166ae394890d358c0"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+
+const USERS={
+"ebbahherbert9000@gmail.com":{name:"Admin",level:"all"},
+"bilt.hod@gmail.com":{name:"HOD",level:"all"},
+"bilt.level100@gmail.com":{name:"Level 100 Rep",level:"100"},
+"bilt.level200@gmail.com":{name:"Level 200 Rep",level:"200"},
+"bilt.level300@gmail.com":{name:"Level 300 Rep",level:"300"},
+"bilt.level400@gmail.com":{name:"Level 400 Rep",level:"400"}};
+
+const COURSES={
+"100-1":[["BILT101","Practicing Laboratory Safety Project"],["BILT111","Biology I"],["BILT113","General Laboratory Safety"],["BILT115","Inorganic Chemistry"],["BILT117","Basic Physics"],["CLT101","Computer Literacy I"],["COS101","Communication Skills I"],["MAT101","Mathematics I"]],
+"100-2":[["AFS100","African Studies"],["BILT102","Conducting Inorganic and Organic Sampling Project"],["BILT112","Laboratory Quality Management"],["BILT114","Organic and Inorganic Analytical Techniques"],["BILT116","Biology II"],["BILT118","Organic Chemistry"],["CLT102","Computer Literacy II"],["COS102","Communication Skills II"],["MAT102","Applied Mathematics II"]],
+"200-1":[["BILT223","Electrical and Electronics Practical"],["BILT213","Biochemistry"],["BILT215","Microbiology"],["BILT217","Bioanalytical Techniques"],["BILT219","Instrumentation and Measurement"],["FRC201","French for Communication I"],["CLT201","Computer Programming I"],["BILT201","Conducting Biochemical and Microbiological Sampling Project"],["BILT221","Electrical and Electronics Theory"]],
+"200-2":[["BILT222","Food Analysis"],["BILT224","Pharmaceutical Analysis"],["BILT226","Petroleum and Petrochemicals Product Analysis"],["BILT228","Environmental Analysis"],["BILT230","Mineral and Material Analysis"],["FRC202","French for Communication II"],["CLT202","Computer Programming II"],["BILT202","Conducting Inorganic and Organic Sample Preparation and Analysis Project"],["BFHS232","Technical Communication"]],
+"300-1":[["BILT317","Industrial Analysis Technique"],["BILT319","Instrumentation and Industrial Equipment"],["BILT321","Principles and Installation of Instrumentation"],["BILT323","Industrial Microbiology"],["BILT325","Industrial Biochemistry"],["BILT327","Laboratory Organization & Administration"],["BILT329","Statistics for Lab Technicians"],["BILT301","Conducting Biochemical and Microbiological Analysis Project"],["BFHS331","Ethics and Critical Thinking"]],
+"300-2":[["BILT302","Industrial Attachment - 6 Months"]],
+"400-1":[["BILT421","Introduction to Fabrication"],["BILT423","Introduction to Equipment Design"],["BILT425","Glassblowing"],["BILT427","Material Science"],["BILT429","Forensic Analysis"],["BFHS431","Research Methodology"],["BILT433","Industrial Instrumentation"],["BILT401","Design of Basic Laboratory Wares Project"]],
+"400-2":[["BFHS424","Entrepreneurship"],["BILT426","Economics"],["BILT428","Law of Contract"],["BILT430","Industrial Chemical Analysis"],["BILT432","Purchasing and Supply"],["BILT402","Final Project Work (Thesis)"]]};
+
+let currentUser=null,currentSessionId=null,timerInt=null,expiresAt=null,liveUnsub=null;
+
+window.resetAdminSession=async function(){
+ clearInterval(timerInt);
+ if(liveUnsub){liveUnsub();liveUnsub=null;}
+ if(currentSessionId){try{await updateDoc(doc(db,"sessions",currentSessionId),{open:false,expiresAt:Date.now()});}catch(e){}}
+ currentSessionId=null;expiresAt=null;
+ document.getElementById("qrBox").classList.add("hidden");
+ document.getElementById("qr").innerHTML="";
+ document.getElementById("teacherCodeDisplay").textContent="";
+ document.getElementById("timer").textContent="";
+ document.getElementById("qrLink").textContent="";
+ document.getElementById("count").textContent="0";
+ document.getElementById("liveList").innerHTML="";
+ document.getElementById("lecturer").value="";
+ document.getElementById("lecturerEmail").value="";
+};
+
+window.loadCourses=function(){
+ if(currentSessionId)resetAdminSession();
+ const key=document.getElementById("level").value+"-"+document.getElementById("semester").value;
+ const html=(COURSES[key]||[]).map(c=>`<option value="${c[0]}|${c[1]}">${c[0]} - ${c[1]}</option>`).join("");
+ document.getElementById("course").innerHTML=html;
+ document.getElementById("reportCourse").innerHTML=html;
+};
+
+window.login=async function(){
+ try{await signInWithEmailAndPassword(auth,document.getElementById("email").value.trim(),document.getElementById("password").value);}
+ catch(e){document.getElementById("loginMsg").textContent="Login failed. Check email and password.";}
+};
+window.logout=async function(){await resetAdminSession();await signOut(auth);};
+
+onAuthStateChanged(auth,user=>{
+ currentUser=user;
+ if(new URLSearchParams(location.search).get("session"))return;
+ if(user&&USERS[user.email]){
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("studentBox").classList.add("hidden");
+  document.getElementById("adminBox").classList.remove("hidden");
+  document.getElementById("who").textContent=USERS[user.email].name;
+  if(USERS[user.email].level!=="all"){
+   document.getElementById("level").value=USERS[user.email].level;
+   document.getElementById("level").disabled=true;
+  }else document.getElementById("level").disabled=false;
+  loadCourses();
+ }else{
+  document.getElementById("studentBox").classList.add("hidden");
+  document.getElementById("adminBox").classList.add("hidden");
+  document.getElementById("loginBox").classList.remove("hidden");
+ }
+});
+
+window.startSession=async function(){
+ if(currentSessionId)await resetAdminSession();
+ const [code,name]=document.getElementById("course").value.split("|");
+ const mins=parseInt(document.getElementById("duration").value);
+ const teacherCode=String(Math.floor(100000+Math.random()*900000));
+ expiresAt=Date.now()+mins*60000;
+ const ref=await addDoc(collection(db,"sessions"),{
+  level:document.getElementById("level").value,semester:document.getElementById("semester").value,
+  courseCode:code,courseName:name,
+  lecturer:document.getElementById("lecturer").value.trim(),
+  lecturerEmail:document.getElementById("lecturerEmail").value.trim(),
+  teacherCode:teacherCode,createdBy:currentUser.uid,createdByEmail:currentUser.email,
+  date:new Date().toISOString().slice(0,10),expiresAt:expiresAt,open:true,createdAt:serverTimestamp()});
+ currentSessionId=ref.id;
+ const link=location.origin+location.pathname+"?session="+ref.id;
+ document.getElementById("qrBox").classList.remove("hidden");
+ document.getElementById("teacherCodeDisplay").textContent=teacherCode;
+ document.getElementById("qrLink").textContent=link;
+ document.getElementById("count").textContent="0";
+ document.getElementById("liveList").innerHTML="";
+ document.getElementById("qr").innerHTML='<img alt="QR Code" width="260" height="260" src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data='+encodeURIComponent(link)+'">';
+ startTimer();listenLive();
+};
+
+function startTimer(){
+ clearInterval(timerInt);
+ timerInt=setInterval(async()=>{
+  const left=expiresAt-Date.now();
+  if(left<=0){
+   document.getElementById("timer").textContent="CLOSED";
+   document.getElementById("teacherCodeDisplay").textContent="------";
+   document.getElementById("qr").innerHTML="<h2>Attendance Closed</h2>";
+   clearInterval(timerInt);
+   if(currentSessionId)await updateDoc(doc(db,"sessions",currentSessionId),{open:false});
+   return;
+  }
+  const m=Math.floor(left/60000),s=Math.floor(left%60000/1000);
+  document.getElementById("timer").textContent=m+":"+(s<10?"0":"")+s+" remaining";
+ },500);
+}
+window.addFive=async function(){
+ if(!currentSessionId)return;
+ expiresAt+=5*60000;
+ await updateDoc(doc(db,"sessions",currentSessionId),{expiresAt:expiresAt,open:true});
+ startTimer();
+};
+window.closeSession=async function(){
+ clearInterval(timerInt);expiresAt=Date.now();
+ if(currentSessionId)await updateDoc(doc(db,"sessions",currentSessionId),{open:false,expiresAt:expiresAt});
+ document.getElementById("timer").textContent="CLOSED";
+ document.getElementById("teacherCodeDisplay").textContent="------";
+ document.getElementById("qr").innerHTML="<h2>Attendance Closed</h2>";
+};
+function listenLive(){
+ if(liveUnsub)liveUnsub();
+ const q=query(collection(db,"attendance"),where("sessionId","==",currentSessionId));
+ liveUnsub=onSnapshot(q,snap=>{
+  document.getElementById("count").textContent=snap.size;
+  let rows=[];snap.forEach(d=>rows.push(d.data()));
+  rows.sort((a,b)=>String(a.index).localeCompare(String(b.index),undefined,{numeric:true}));
+  let html="<table><tr><th>Name</th><th>Index Number</th></tr>";
+  rows.forEach(a=>{html+=`<tr><td>${a.name}</td><td>${a.index}</td></tr>`;});
+  document.getElementById("liveList").innerHTML=html+"</table>";
+ });
+}
+
+const sessionId=new URLSearchParams(location.search).get("session");
+if(sessionId){
+ document.getElementById("loginBox").classList.add("hidden");
+ document.getElementById("adminBox").classList.add("hidden");
+ document.getElementById("studentBox").classList.remove("hidden");
+ onSnapshot(doc(db,"sessions",sessionId),snap=>{
+  if(!snap.exists()){document.getElementById("sessionTitle").textContent="Invalid QR Code";return;}
+  const s=snap.data();
+  document.getElementById("sessionTitle").textContent=s.courseCode+" - "+s.courseName;
+  document.getElementById("sessionInfo").textContent="Level "+s.level+" | "+s.lecturer+" | "+s.date;
+  function checkClosed(){
+   if(!s.open||Date.now()>s.expiresAt){
+    document.getElementById("studentForm").classList.add("hidden");
+    document.getElementById("studentMsg").textContent="Attendance is closed.";
+    return true;
+   }return false;
+  }
+  if(checkClosed())return;
+  if(localStorage.getItem("done_"+sessionId)){
+   document.getElementById("studentForm").classList.add("hidden");
+   document.getElementById("studentMsg").textContent="You have already submitted.";
+   return;
+  }
+  document.getElementById("studentForm").classList.remove("hidden");
+  setTimeout(checkClosed,Math.max(0,s.expiresAt-Date.now())+500);
+ });
+}
+
+window.submitAttendance=async function(){
+ const name=document.getElementById("stuName").value.trim();
+ const index=document.getElementById("stuIndex").value.trim().toUpperCase();
+ const teacherCode=document.getElementById("teacherCodeInput").value.trim();
+ if(!name||!index||!teacherCode){alert("Enter name, index number and teacher code");return;}
+ const snap=await getDoc(doc(db,"sessions",sessionId));
+ if(!snap.exists()){alert("Invalid QR Code");return;}
+ const s=snap.data();
+ if(!s.open||Date.now()>s.expiresAt){alert("Attendance is closed. Teacher code expired.");return;}
+ if(teacherCode!==String(s.teacherCode)){alert("Wrong teacher code");return;}
+ const attRef=doc(db,"attendance",sessionId+"_"+index);
+ if((await getDoc(attRef)).exists()){alert("This index number has already submitted");return;}
+ await setDoc(attRef,{sessionId:sessionId,courseCode:s.courseCode,courseName:s.courseName,level:s.level,lecturer:s.lecturer,lecturerEmail:s.lecturerEmail,date:s.date,name:name,index:index,createdAt:serverTimestamp()});
+ localStorage.setItem("done_"+sessionId,"1");
+ document.getElementById("studentForm").classList.add("hidden");
+ document.getElementById("studentMsg").textContent="Attendance submitted successfully.";
+};
+
+window.compileReport=async function(action){
+ const [code,name]=document.getElementById("reportCourse").value.split("|");
+ const from=document.getElementById("fromDate").value,to=document.getElementById("toDate").value;
+ if(!from||!to){alert("Select From and To date");return;}
+ const sSnap=await getDocs(query(collection(db,"sessions"),where("courseCode","==",code)));
+ let sessions=[];
+ sSnap.forEach(d=>{const s=d.data();if(s.date>=from&&s.date<=to)sessions.push({id:d.id,...s});});
+ sessions.sort((a,b)=>a.date.localeCompare(b.date));
+ if(!sessions.length){alert("No lectures found for this course in this date range");return;}
+ const aSnap=await getDocs(query(collection(db,"attendance"),where("courseCode","==",code)));
+ const students={};
+ aSnap.forEach(d=>{
+  const a=d.data();if(a.date<from||a.date>to)return;
+  if(!students[a.index])students[a.index]={name:a.name,index:a.index,present:{}};
+  students[a.index].present[a.sessionId]=1;
+ });
+ const header=["Name","Index Number",...sessions.map(s=>s.date),"Total Lectures","Present","Missed","Status"];
+ const body=Object.values(students).sort((a,b)=>a.name.localeCompare(b.name)).map(st=>{
+  const marks=sessions.map(s=>st.present[s.id]?"Present":"Absent");
+  const present=marks.filter(x=>x==="Present").length,missed=sessions.length-present;
+  return [st.name,st.index,...marks,sessions.length,present,missed,missed>=4?"Bad":"Good"];
+ });
+ const lecturer=sessions[0].lecturer||"",lecturerEmail=sessions[0].lecturerEmail||"";
+ const rows=[["BILT Attendance Report"],["Course",code+" - "+name],["Lecturer",lecturer],["Lecturer Email",lecturerEmail],["From",from],["To",to],[],header,...body];
+ const fileName=code+"_Attendance_"+from+"_to_"+to+".xlsx";
+
+ function downloadExcel(){
+  const ws=XLSX.utils.aoa_to_sheet(rows),wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,code);
+  XLSX.writeFile(wb,fileName);
+ }
+ let html=`<h2>${code} - ${name}</h2><p>Lecturer: ${lecturer}<br>${from} to ${to}</p><table><tr>`+
+  header.map(h=>`<th>${h}</th>`).join("")+"</tr>"+
+  body.map(r=>"<tr>"+r.map(c=>`<td>${c}</td>`).join("")+"</tr>").join("")+"</table>";
+ document.getElementById("reportBox").innerHTML=html;
+
+ if(action==="excel"){
+  downloadExcel();
+  document.getElementById("reportBox").innerHTML="<p><b>Excel downloaded:</b> "+fileName+"</p>"+html;
+ }
+ if(action==="email"){
+  if(!lecturerEmail){alert("No lecturer email saved for this course");return;}
+  downloadExcel();
+  const subject=encodeURIComponent(code+" Attendance Report "+from+" to "+to);
+  const text=encodeURIComponent("Dear "+lecturer+",\n\nPlease find attached the attendance report for "+code+" - "+name+" from "+from+" to "+to+".\n\nKindly attach the downloaded Excel file: "+fileName+"\n\nThank you.");
+  document.getElementById("reportBox").innerHTML="<p><b>Excel downloaded. Attach "+fileName+" to the email before sending.</b></p>"+html;
+  setTimeout(()=>{location.href="mailto:"+lecturerEmail+"?subject="+subject+"&body="+text;},800);
+ }
+ if(action==="print"){
+  const w=window.open("","_blank");
+  w.document.write("<html><head><title>"+code+" Attendance</title><style>body{font-family:Arial}table{width:100%;border-collapse:collapse}td,th{border:1px solid #333;padding:6px;font-size:12px}</style></head><body>"+html+"</body></html>");
+  w.document.close();w.focus();w.print();
+ }
+};
+</script>
+
+<script>
+(function(){
+ if(new Date().getMonth()!==11)return;
+ const style=document.createElement('style');
+ style.textContent='.xmas-tree{position:fixed;top:6px;z-index:9999;font-size:54px;line-height:1;pointer-events:none}.xmas-tree.left{left:8px}.xmas-tree.right{right:8px}.xmas-hat{position:absolute;top:-22px;left:12px;font-size:34px;transform:rotate(-18deg)}#xmas-snow{position:fixed;inset:0;z-index:9998;pointer-events:none}';
+ document.head.appendChild(style);
+ ['left','right'].forEach(side=>{
+  const tree=document.createElement('div');
+  tree.className='xmas-tree '+side;
+  tree.innerHTML='🎄<span class="xmas-hat">🎅</span>';
+  document.body.appendChild(tree);
+ });
+ const canvas=document.createElement('canvas');canvas.id='xmas-snow';document.body.appendChild(canvas);
+ const ctx=canvas.getContext('2d');let w,h,flakes=[];
+ function resize(){w=canvas.width=innerWidth;h=canvas.height=innerHeight;}
+ resize();addEventListener('resize',resize);
+ for(let i=0;i<120;i++)flakes.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*3+1,s:Math.random()*1.2+0.4,drift:Math.random()*1-0.5});
+ (function snow(){
+  ctx.clearRect(0,0,w,h);ctx.fillStyle='rgba(255,255,255,0.9)';ctx.beginPath();
+  flakes.forEach(f=>{ctx.moveTo(f.x,f.y);ctx.arc(f.x,f.y,f.r,0,Math.PI*2);f.y+=f.s;f.x+=f.drift;
+   if(f.y>h){f.y=-5;f.x=Math.random()*w;}if(f.x>w)f.x=0;if(f.x<0)f.x=w;});
+  ctx.fill();requestAnimationFrame(snow);
+ })();
+})();
+</script><div class="xmas-tree left">🎄<span class="xmas-hat">🎅</span></div><div class="xmas-tree right">🎄<span class="xmas-hat">🎅</span></div><canvas id="xmas-snow" width="638" height="632"></canvas>
+
+<script>
+(function() {
+  var ws = new WebSocket('ws://' + window.location.host + 
+             '/jb-server-page?reloadMode=RELOAD_ON_SAVE&'+
+             'referrer=' + encodeURIComponent(window.location.pathname));
+  ws.onmessage = function (msg) {
+      if (msg.data === 'reload') {
+          window.location.reload();
+      }
+      if (msg.data.startsWith('update-css ')) {
+          var messageId = msg.data.substring(11);
+          var links = document.getElementsByTagName('link');
+          for (var i = 0; i < links.length; i++) {
+              var link = links[i];
+              if (link.rel !== 'stylesheet') continue;
+              var clonedLink = link.cloneNode(true);
+              var newHref = link.href.replace(/(&|\?)jbUpdateLinksId=\d+/, "$1jbUpdateLinksId=" + messageId);
+              if (newHref !== link.href) {
+                clonedLink.href = newHref;
+              }
+              else {
+                var indexOfQuest = newHref.indexOf('?');
+                if (indexOfQuest >= 0) {
+                  // to support ?foo#hash 
+                  clonedLink.href = newHref.substring(0, indexOfQuest + 1) + 'jbUpdateLinksId=' + messageId + '&' + 
+                                    newHref.substring(indexOfQuest + 1);
+                }
+                else {
+                  clonedLink.href += '?' + 'jbUpdateLinksId=' + messageId;
+                }
+              }
+              link.replaceWith(clonedLink);
+          }
+      }
+  };
+})();
+</script></body></html>
